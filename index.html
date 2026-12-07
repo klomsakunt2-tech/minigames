@@ -133,7 +133,7 @@ async function save(){
 function board(){
   if(unsub){unsub();unsub=null}const ul=$('lb');if(!ul)return;
   const fb=m=>{ul.innerHTML='';const li=document.createElement('li');li.textContent='สถิติของคุณ';const s=document.createElement('span');s.textContent=loc().best;li.append(s);ul.append(li);if(m){const e=document.createElement('small');e.textContent=m;ul.append(e)}};
-  if(!db){fb('ตารางอันดับรวมใช้ได้เมื่อเปิดผ่านบัญชีที่เข้าถึงหน้านี้ได้');return}
+  if(!db){fb('เชื่อมต่อตารางอันดับไม่ได้ตอนนี้ แสดงเฉพาะสถิติในเครื่องของคุณ');return}
   fb('กำลังโหลดอันดับ...');
   try{unsub=db.collection('match').orderBy('best','desc').limit(10).onSnapshot(sn=>{
     ul.innerHTML='';let i=0;sn.docs.forEach(d=>{const x=d.data(),li=document.createElement('li');if(d.id===uid)li.className='me';
@@ -196,7 +196,32 @@ function renderColl(nk){const c=collGet(),g=$('coll');g.innerHTML='';$('cc').tex
 function unlock(k){k=+k;const c=collGet();if(c.includes(k))return;c.push(k);try{localStorage.setItem('mt_c',JSON.stringify(c))}catch(e){}renderColl(k)}
 $('vw').onclick=()=>{$('vw').style.display='none'};
 hud();renderColl();menu();$('fin').onclick=()=>over();
-(async()=>{try{if(typeof claude==='undefined')return;db=await claude.use('db');const u=await claude.use('user');uid=u?await u.id():null;if(!uid)db=null;board()}catch(e){db=null}})();
+function fbReady(d,u){db=d;uid=u;board()}
+</script>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import {getAuth,signInAnonymously} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import {getFirestore,doc,getDoc,setDoc,collection,query,orderBy,limit,onSnapshot} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+const firebaseConfig={
+  apiKey:"AIzaSyAOX4fh-nbjK4KGObO6PuysZwaRhQJdvLc",
+  authDomain:"sentlove-551af.firebaseapp.com",
+  projectId:"sentlove-551af",
+  storageBucket:"sentlove-551af.firebasestorage.app",
+  messagingSenderId:"824899870227",
+  appId:"1:824899870227:web:2db9fdcd80214432e7e9e6"
+};
+(async()=>{
+  try{
+    const app=initializeApp(firebaseConfig),auth=getAuth(app),fs=getFirestore(app);
+    const cred=await signInAnonymously(auth);
+    const shim={collection:()=>({
+      doc:id=>({
+        get:async()=>{const s=await getDoc(doc(fs,'match',id));return{exists:s.exists(),data:()=>s.data()}},
+        set:d=>setDoc(doc(fs,'match',id),d)}),
+      orderBy:()=>({limit:()=>({onSnapshot:(ok,err)=>onSnapshot(query(collection(fs,'match'),orderBy('best','desc'),limit(10)),ok,err)})})})};
+    fbReady(shim,cred.user.uid);
+  }catch(e){console.warn('Firebase ไม่พร้อมใช้งาน',e)}
+})();
 </script>
 </body>
 </html>
